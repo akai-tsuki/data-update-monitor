@@ -1,0 +1,86 @@
+variable "project_id" {
+  description = "GCPプロジェクトID"
+  type        = string
+}
+
+variable "region" {
+  description = "リソースを配置するリージョン"
+  type        = string
+  default     = "asia-northeast1"
+}
+
+variable "zone" {
+  description = "GCEインスタンスを配置するゾーン"
+  type        = string
+  default     = "asia-northeast1-a"
+}
+
+variable "environment" {
+  description = "環境名（リソース名のサフィックスに使用）"
+  type        = string
+  default     = "validation"
+}
+
+# --------------------------------------------------------------------------
+# Cloud SQL
+# --------------------------------------------------------------------------
+variable "db_tier" {
+  description = "Cloud SQLのマシンタイプ（検証用に小さめのデフォルト）"
+  type        = string
+  default     = "db-custom-1-3840"
+}
+
+variable "db_name" {
+  description = "作成するデータベース名"
+  type        = string
+  default     = "appdb"
+}
+
+variable "db_user" {
+  description = "アプリケーション用DBユーザー名"
+  type        = string
+  default     = "app_user"
+}
+
+# --------------------------------------------------------------------------
+# チェック処理の閾値（Cloud Run Jobへ環境変数として渡す）
+# --------------------------------------------------------------------------
+variable "alert_threshold_minutes" {
+  description = "この分数以上データ登録がない場合に未登録と判定する閾値"
+  type        = number
+  default     = 15
+}
+
+variable "check_interval_minutes" {
+  description = "Cloud Schedulerによるチェック実行間隔（分）"
+  type        = number
+  default     = 5
+}
+
+# --------------------------------------------------------------------------
+# GCE（Otel Collector）
+# --------------------------------------------------------------------------
+variable "gce_machine_type" {
+  description = "Otel CollectorをのせるGCEインスタンスのマシンタイプ"
+  type        = string
+  default     = "e2-small"
+}
+
+# --------------------------------------------------------------------------
+# Grafana Cloud
+# --------------------------------------------------------------------------
+variable "grafana_cloud_otlp_endpoint" {
+  description = "Grafana CloudのOTLPエンドポイント（例: https://otlp-gateway-prod-ap-northeast-0.grafana.net/otlp）。Grafana Cloudのポータル > Configuration > OpenTelemetry で確認できる"
+  type        = string
+}
+
+variable "grafana_cloud_instance_id" {
+  description = "Grafana CloudのInstance ID（OTLP認証のBasic認証ユーザー名として使用）"
+  type        = string
+}
+
+variable "grafana_cloud_api_key" {
+  description = "Grafana CloudのAPIキー/Access Policy Token（Secret Managerに格納。terraform.tfvarsで指定し、Gitにはコミットしないこと）"
+  type        = string
+  sensitive   = true
+}

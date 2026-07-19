@@ -1,0 +1,15 @@
+# このファイルをコピーして terraform.tfvars を作成し、実際の値を設定してください。
+# terraform.tfvars は Git 管理対象外にすること（.gitignoreに追加済み）。
+
+project_id = "your-gcp-project-id"
+region     = "asia-northeast1"
+zone       = "asia-northeast1-a"
+
+environment = "validation"
+
+alert_threshold_minutes = 15
+check_interval_minutes  = 5
+
+grafana_cloud_otlp_endpoint = "https://otlp-gateway-prod-ap-northeast-0.grafana.net/otlp"
+grafana_cloud_instance_id   = "your-grafana-cloud-instance-id"
+grafana_cloud_api_key       = "your-grafana-cloud-api-key"
