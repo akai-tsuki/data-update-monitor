@@ -11,7 +11,7 @@ import json
 import logging
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, tzinfo
 
 from google.cloud import monitoring_v3
 
@@ -29,17 +29,18 @@ _logger.setLevel(logging.INFO)
 _logger.propagate = False
 
 
-def log_missing_data_users(missing: list[MissingDataUser], checked_at: datetime) -> None:
+def log_missing_data_users(
+    missing: list[MissingDataUser], checked_at: datetime, tz: tzinfo
+) -> None:
     for u in missing:
+        last_registered_at = u.last_registered_at.astimezone(tz) if u.last_registered_at else None
         entry = {
             "severity": "WARNING",
             "message": "user data not registered within threshold",
             "checked_at": checked_at.isoformat(),
             "group_id": u.group_id,
             "user_id": u.user_id,
-            "last_registered_at": u.last_registered_at.isoformat()
-            if u.last_registered_at
-            else None,
+            "last_registered_at": last_registered_at.isoformat() if last_registered_at else None,
             "status": u.status,
         }
         if u.elapsed_minutes is not None:

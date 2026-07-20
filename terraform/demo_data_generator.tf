@@ -73,9 +73,10 @@ resource "google_cloud_run_v2_job" "demo_data_generator" {
 resource "google_cloud_scheduler_job" "demo_data_trigger" {
   count = var.enable_demo_data_generator ? 1 : 0
 
-  name     = "demo-data-trigger-${var.environment}"
-  region   = var.region
-  schedule = "*/${var.demo_data_interval_minutes} * * * *"
+  name      = "demo-data-trigger-${var.environment}"
+  region    = var.region
+  schedule  = "*/${var.demo_data_interval_minutes} * * * *"
+  time_zone = var.system_timezone
 
   depends_on = [google_project_service.apis]
 

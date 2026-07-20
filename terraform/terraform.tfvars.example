@@ -9,6 +9,7 @@ environment = "validation"
 
 alert_threshold_minutes = 15
 check_interval_minutes  = 5
+system_timezone         = "Asia/Tokyo"
 
 grafana_cloud_otlp_endpoint = "https://otlp-gateway-prod-ap-northeast-0.grafana.net/otlp"
 grafana_cloud_instance_id   = "your-grafana-cloud-instance-id"

@@ -14,7 +14,7 @@ Cloud Schedulerから定期実行される想定（terraform/demo_data_generator
 「never」役割のユーザーには一切入力しないため、何もしなくても常にその状態を維持する。
 
 input_records は「ユーザ処理時間（processed_at）」と「データ登録時間（registered_at）」を
-別々に持つ（docs/dashboard-improvement-plan.md）。デモでは処理時刻の方が登録時刻より少し早い
+別々に持つ（docs/design.md 5.1節）。デモでは処理時刻の方が登録時刻より少し早い
 （数秒〜数分のずれがある）データを生成し、2つの時刻が別物であることを可視化しやすくしている。
 
 DEMO_MODE=cleanup で実行すると、投入したデモデータを全て削除する

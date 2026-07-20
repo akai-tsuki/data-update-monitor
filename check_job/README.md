@@ -41,12 +41,17 @@ export DB_USER=app_user
 export DB_PASSWORD=$(gcloud secrets versions access latest --secret=db-password-validation)
 export GCP_PROJECT_ID=user-input-alert-made2026
 export ALERT_THRESHOLD_MINUTES=15
+export APP_TIMEZONE=Asia/Tokyo   # 省略時のデフォルトもAsia/Tokyo。ログのタイムスタンプ表示に使う
 
 python3 -m check_job.main
 ```
 
 Cloud Monitoringへの書込には、実行環境（ローカルの場合はADC）に `roles/monitoring.metricWriter`
 相当の権限が必要。
+
+`APP_TIMEZONE`はIANAタイムゾーン名（`Asia/Tokyo`、`UTC`等）で指定する。判定ロジック自体は
+タイムゾーンに依存せず正しく動作し、ログの`checked_at`・`last_registered_at`の表示形式にのみ影響する
+（詳細: [`../docs/metrics-and-logs-spec.md`](../docs/metrics-and-logs-spec.md)）。
 
 ## コンテナイメージのビルド・push
 

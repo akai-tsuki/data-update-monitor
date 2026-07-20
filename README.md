@@ -11,9 +11,11 @@
 ```
 .
 ├── docs/
-│   ├── design.md         # 仕様設計ドキュメント（データフロー、DB設計、メトリクス/アラート方針など）
-│   ├── architecture.md   # GCPインフラ構成図（Terraformが構築するリソースのアーキテクチャ図）
-│   └── dashboard-improvement-plan.md  # ダッシュボード拡充・時刻分離の作業整理
+│   ├── design.md                      # 仕様設計ドキュメント（データフロー、DB設計、メトリクス/アラート方針など）
+│   ├── architecture.md                # GCPインフラ構成図（Terraformが構築するリソースのアーキテクチャ図）
+│   ├── metrics-and-logs-spec.md       # Cloud Monitoring/Loggingへの出力仕様（他チーム向け契約）
+│   ├── grafana-implementation-notes.md  # Grafana Dashboard実装時の落とし穴メモ
+│   └── verification-runbook.md        # 動作確認手順（テストデータ投入〜Grafana確認まで）
 ├── migrations/          # DBマイグレーション（生SQLファイル + 適用スクリプト）
 │   └── README.md        # マイグレーションの使い方
 ├── check_job/           # チェック処理本体（Cloud Run Job、Python）
@@ -30,6 +32,10 @@
 
 - 仕様設計の詳細は [`docs/design.md`](./docs/design.md) を参照してください。
 - GCPインフラの構成図は [`docs/architecture.md`](./docs/architecture.md) を参照してください。
+- Cloud Monitoring/Loggingへの出力仕様（他チームとのインターフェース契約）は
+  [`docs/metrics-and-logs-spec.md`](./docs/metrics-and-logs-spec.md) を参照してください。
+- エンドツーエンドの動作確認手順は [`docs/verification-runbook.md`](./docs/verification-runbook.md)
+  を参照してください。
 - DBマイグレーションの使い方は [`migrations/README.md`](./migrations/README.md) を参照してください。
 - チェック処理本体（Cloud Run Job）の実装は [`check_job/README.md`](./check_job/README.md) を参照してください。
 - Otel Collectorの設定は [`otel-collector/README.md`](./otel-collector/README.md) を参照してください。
@@ -42,7 +48,15 @@
 
 - `terraform/terraform.tfvars`（`terraform.tfvars.example` はコミット可、実値を入れたものは不可）
 - `*.tfstate` / `*.tfstate.*`（Cloud SQLのパスワード等、機密情報を含む可能性がある）
-- Grafana Cloud APIキー、DBパスワードなどの実値
+- 以下の実値（すべて`terraform.tfvars`経由で設定するため、通常はファイルごと除外されるが、
+  性質が異なる複数の認証情報がある点に注意）
+  - DBパスワード（Cloud SQL用。Terraformがランダム生成しSecret Managerへ格納）
+  - `grafana_cloud_api_key` — Grafana Cloud **OTLP送信用**のAPIキー/Access Policy Token。
+    Otel CollectorがGrafana Cloudへメトリクス/ログを送信する際のBasic認証に使う
+    （Secret Managerにも格納・GCE起動時に取得）
+  - `grafana_sa_token` — Grafana Cloudスタック内で発行する**Dashboard/Alert rule管理用**の
+    Service Account Token。Terraformの`grafana`プロバイダが使う（上記のOTLPキーとは別物で、
+    取り違えないこと）
 
 これらは `.gitignore` で除外設定済みですが、`git add -f` 等で強制追加しないよう注意してください。
 Terraformのstateはローカルではなく、Cloud Storage等のリモートバックエンドで管理することを推奨します
@@ -57,6 +71,6 @@ Terraformのstateはローカルではなく、Cloud Storage等のリモート�
 - [x] Otel Collector設定ファイル（実機で動作確認済み。Log Router→Pub/Sub経由の構成、詳細は[otel-collector/README.md](./otel-collector/README.md)参照）
 - [x] Grafana Cloud Alert / Dashboard設定（`terraform/grafana_alerting.tf`で実装・適用済み、実機確認済み）
 - [x] `input_records`のユーザ処理時間／データ登録時間の分離、ダッシュボード5パネル構成への拡充
-      （`docs/dashboard-improvement-plan.md`。実装・適用・実機確認済み）
+      （実装・適用・実機確認済み。実装メモは[`docs/grafana-implementation-notes.md`](./docs/grafana-implementation-notes.md)）
 
 詳細な未実装項目は [`docs/design.md`](./docs/design.md) の「11. 未実装・今後の検討事項」を参照してください。

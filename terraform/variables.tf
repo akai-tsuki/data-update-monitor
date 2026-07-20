@@ -46,7 +46,7 @@ variable "db_user" {
 # チェック処理の閾値（Cloud Run Jobへ環境変数として渡す）
 # --------------------------------------------------------------------------
 variable "alert_threshold_minutes" {
-  description = "この分数以上データ登録がない場合に未登録と判定する閾値"
+  description = "この分数以上データ登録がない場合にデータ欠損と判定する閾値"
   type        = number
   default     = 15
 }
@@ -55,6 +55,12 @@ variable "check_interval_minutes" {
   description = "Cloud Schedulerによるチェック実行間隔（分）"
   type        = number
   default     = 5
+}
+
+variable "system_timezone" {
+  description = "システム全体で使うタイムゾーン（IANA名）。ログのタイムスタンプ表示、Grafana Dashboardの表示、Cloud Schedulerのcron解釈に使う"
+  type        = string
+  default     = "Asia/Tokyo"
 }
 
 # --------------------------------------------------------------------------
@@ -110,7 +116,7 @@ variable "grafana_loki_datasource_name" {
 }
 
 variable "alert_notification_email" {
-  description = "未登録ユーザー検知アラートの通知先メールアドレス"
+  description = "データ欠損ユーザー検知アラートの通知先メールアドレス"
   type        = string
 }
 

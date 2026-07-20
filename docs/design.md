@@ -141,16 +141,21 @@ WHERE u.status = 'active';
 - 現在時刻 - last_registered_at > 閾値（デフォルト15分）
 ```
 
-判定後、group_id単位に集計し、以下2種類の出力を行う。
+判定後、group_id単位に集計し、以下2種類の出力を行う。書込内容の正確な仕様（メトリクスのkind・
+ラベル・0埋めルール、ログの厳密なJSONスキーマ等）は
+[`metrics-and-logs-spec.md`](./metrics-and-logs-spec.md) を参照。
 
 - **Cloud Monitoringメトリクス**：グループごとのデータ欠損ユーザー数、およびアクティブユーザー数
 - **Cloud Loggingログ**：データ欠損ユーザーの詳細一覧（下記フォーマット）
+
+タイムスタンプのタイムゾーンは環境変数で設定可能（デフォルト`Asia/Tokyo`）。厳密な仕様は
+[`metrics-and-logs-spec.md`](./metrics-and-logs-spec.md) 3章を参照。
 
 ```json
 {
   "severity": "WARNING",
   "message": "user data not registered within threshold",
-  "checked_at": "2026-07-19T10:50:00Z",
+  "checked_at": "2026-07-19T19:50:00+09:00",
   "group_id": "group-001",
   "user_id": "user-12345",
   "last_registered_at": null,
@@ -162,16 +167,19 @@ WHERE u.status = 'active';
 {
   "severity": "WARNING",
   "message": "user data not registered within threshold",
-  "checked_at": "2026-07-19T10:50:00Z",
+  "checked_at": "2026-07-19T19:50:00+09:00",
   "group_id": "group-001",
   "user_id": "user-67890",
-  "last_registered_at": "2026-07-19T10:32:00Z",
+  "last_registered_at": "2026-07-19T19:32:00+09:00",
   "status": "stale",
   "elapsed_minutes": 18
 }
 ```
 
 ## 6. メトリクス設計方針
+
+> 厳密な仕様（メトリクスkind・値の型・ラベル・0埋めルール等）は
+> [`metrics-and-logs-spec.md`](./metrics-and-logs-spec.md) を参照。
 
 - **ユーザー単位のメトリクスは作成しない**（数万ユーザー分のカーディナリティはコスト・運用面で非現実的）。
 - **グループ単位（数百系列）で集約**し、Cloud Monitoringのカスタムメトリクスとして出力する。出力は2種類。
@@ -186,7 +194,8 @@ WHERE u.status = 'active';
 - 通知内容には「どのグループで何人データ欠損しているか」を含める（例：グループAで3人データ欠損しています）。
 - 運用者はアラート受信後、Grafana CloudのExplore（Loki）またはDashboard内のログパネルで
   該当グループ・時間帯のログを検索し、データ欠損ユーザーIDを特定する。
-- Dashboardでは以下を表示する（詳細は`docs/dashboard-improvement-plan.md`）。
+- Dashboardでは以下を表示する（実装は`terraform/grafana_alerting.tf`、実装メモは
+  [`grafana-implementation-notes.md`](./grafana-implementation-notes.md)）。
   1. 全グループのデータ欠損ユーザー数（最新値の合計）
   2. 全グループのアクティブユーザー数（最新値の合計）
   3. グループ別データ欠損ユーザー数（多い順のテーブル）

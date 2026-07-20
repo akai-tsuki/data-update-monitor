@@ -1,8 +1,8 @@
 -- input_records の時刻を「ユーザ処理時間（processed_at）」と「データ登録時間（registered_at）」に
--- 分離する。詳細は docs/dashboard-improvement-plan.md を参照。
+-- 分離する。詳細は docs/design.md 5.1節、docs/metrics-and-logs-spec.md を参照。
 --
 -- 既存データは保全不要（検証環境・デモデータのみ）と確認済みのため、テーブルを作り直す。
--- 未登録判定（データ欠損判定）は registered_at 基準で行うため、インデックスも registered_at に張る。
+-- データ欠損判定は registered_at 基準で行うため、インデックスも registered_at に張る。
 
 BEGIN;
 

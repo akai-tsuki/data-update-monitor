@@ -1,7 +1,8 @@
 resource "google_cloud_scheduler_job" "check_trigger" {
-  name     = "check-trigger-${var.environment}"
-  region   = var.region
-  schedule = "*/${var.check_interval_minutes} * * * *" # 例: 5分毎 -> "*/5 * * * *"
+  name      = "check-trigger-${var.environment}"
+  region    = var.region
+  schedule  = "*/${var.check_interval_minutes} * * * *" # 例: 5分毎 -> "*/5 * * * *"
+  time_zone = var.system_timezone
 
   depends_on = [google_project_service.apis]
 

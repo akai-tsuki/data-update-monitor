@@ -12,6 +12,7 @@ class Config:
     db_password: str
     gcp_project_id: str
     alert_threshold_minutes: int
+    timezone: str
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -23,4 +24,5 @@ class Config:
             db_password=os.environ["DB_PASSWORD"],
             gcp_project_id=os.environ["GCP_PROJECT_ID"],
             alert_threshold_minutes=int(os.environ.get("ALERT_THRESHOLD_MINUTES", "15")),
+            timezone=os.environ.get("APP_TIMEZONE", "Asia/Tokyo"),
         )

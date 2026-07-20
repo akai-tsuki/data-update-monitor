@@ -1,5 +1,5 @@
 # Grafana Cloud側のAlert rule / Dashboard。docs/design.md 6・7章、
-# docs/dashboard-improvement-plan.md を参照。
+# docs/metrics-and-logs-spec.md、docs/grafana-implementation-notes.md を参照。
 #
 # メトリクスは check_job/reporter.py が group_id ラベル付きで書き込む2種
 # （GCPメトリクス名 → Prometheus命名変換。実際にMetrics Explorerで確認した名称を使用）。
@@ -150,7 +150,7 @@ resource "grafana_rule_group" "missing_data_users" {
   }
 }
 
-# ダッシュボード。docs/dashboard-improvement-plan.md の5パネル構成。
+# ダッシュボード。docs/design.md 7章の5パネル構成。
 #   1. 全グループのデータ欠損ユーザー数（Stat、最新値の合計）
 #   2. 全グループのアクティブユーザー数（Stat、最新値の合計）
 #   3. グループ別データ欠損ユーザー数（Table、多い順）
@@ -162,7 +162,7 @@ resource "grafana_dashboard" "data_update_monitor" {
   config_json = jsonencode({
     title         = "データ更新監視"
     uid           = "data-update-monitor-${var.environment}"
-    timezone      = "browser"
+    timezone      = var.system_timezone
     schemaVersion = 39
     time = {
       from = "now-6h"

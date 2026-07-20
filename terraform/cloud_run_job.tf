@@ -55,6 +55,10 @@ resource "google_cloud_run_v2_job" "check_job" {
           name  = "GCP_PROJECT_ID"
           value = var.project_id
         }
+        env {
+          name  = "APP_TIMEZONE"
+          value = var.system_timezone
+        }
       }
 
       max_retries = 1
