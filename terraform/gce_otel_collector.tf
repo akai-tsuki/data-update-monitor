@@ -4,7 +4,12 @@ resource "google_compute_instance" "otel_collector" {
   zone         = var.zone
   tags         = ["otel-collector"]
 
-  depends_on = [google_project_service.apis]
+  # 起動時にPub/Subの購読を開始するため、subscription・IAM権限が先に存在している必要がある
+  depends_on = [
+    google_project_service.apis,
+    google_pubsub_subscription.otel_collector_logs,
+    google_pubsub_subscription_iam_member.gce_otel_subscriber,
+  ]
 
   boot_disk {
     initialize_params {
@@ -27,25 +32,21 @@ resource "google_compute_instance" "otel_collector" {
     environment                 = var.environment
     grafana_cloud_otlp_endpoint = var.grafana_cloud_otlp_endpoint
     grafana_cloud_instance_id   = var.grafana_cloud_instance_id
-    # Grafana Cloud APIキーはSecret Manager経由で起動スクリプト内から取得する想定
-    # （メタデータに直接キーを平文で載せないこと）
+    # Grafana Cloud APIキーはSecret Manager経由で起動スクリプト内から取得する（メタデータには載せない）。
+
+    # otel-collector/otel-collector-config.yaml をレンダリングした内容。
+    # APIキーは埋め込まず __GRAFANA_CLOUD_API_KEY__ のプレースホルダのまま残るため、
+    # このメタデータ自体に機密情報は含まれない（起動スクリプト側で置換する）。
+    otel_collector_config = templatefile("${path.module}/../otel-collector/otel-collector-config.yaml", {
+      project_id                  = var.project_id
+      environment                 = var.environment
+      grafana_cloud_otlp_endpoint = var.grafana_cloud_otlp_endpoint
+      grafana_cloud_instance_id   = var.grafana_cloud_instance_id
+    })
   }
 
-  # NOTE: Otel Collectorのインストール・設定ファイル配置は別途詳細設計する。
-  # ここでは起動時にSecret Managerからgrafana-cloud-api-keyを取得できることを確認する
-  # 最小限のプレースホルダのみ記載している。
-  metadata_startup_script = <<-EOT
-    #!/bin/bash
-    set -eu
-
-    apt-get update -y
-    apt-get install -y curl
-
-    # Secret ManagerからGrafana Cloud APIキーを取得できることを確認（動作確認用）
-    curl -s -H "Metadata-Flavor: Google" \
-      "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token" \
-      > /tmp/token.json || true
-
-    echo "TODO: Otel Collectorのインストール・otel-collector-config.yaml（otlphttp exporter）の配置をここに実装する"
-  EOT
+  # Otel Collector(contrib)のインストール、Secret ManagerからのAPIキー取得・設定ファイルへの
+  # 埋め込み、サービス起動を行う。Terraform側の${...}補間とbashの変数展開が衝突しないよう、
+  # file()でそのまま読み込み、テンプレート処理は行っていない。
+  metadata_startup_script = file("${path.module}/scripts/otel_collector_startup.sh")
 }

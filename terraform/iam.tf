@@ -38,7 +38,9 @@ resource "google_secret_manager_secret_iam_member" "cloud_run_job_db_password_ac
 # ------------------------------------------------------------
 # GCE（Otel Collector）用サービスアカウント
 #   - Cloud Monitoringのメトリクスを読み取り、Grafana Cloudへ転送するため
-#   - Cloud Loggingのログを読み取り、Grafana Cloudへ転送するため
+#   - ログはCloud Logging APIを直接読み取るのではなく、Log Router sink経由でPub/Subに
+#     転送されたものをsubscriberとして購読する（pubsub_logging.tf参照）。
+#     そのためLogging APIへの直接アクセス権限（roles/logging.viewer）は不要。
 # ------------------------------------------------------------
 resource "google_service_account" "gce_otel_sa" {
   account_id   = "otel-collector-sa-${var.environment}"
@@ -48,12 +50,6 @@ resource "google_service_account" "gce_otel_sa" {
 resource "google_project_iam_member" "gce_otel_monitoring_viewer" {
   project = var.project_id
   role    = "roles/monitoring.viewer"
-  member  = "serviceAccount:${google_service_account.gce_otel_sa.email}"
-}
-
-resource "google_project_iam_member" "gce_otel_logging_viewer" {
-  project = var.project_id
-  role    = "roles/logging.viewer"
   member  = "serviceAccount:${google_service_account.gce_otel_sa.email}"
 }
 

@@ -13,3 +13,17 @@ check_interval_minutes  = 5
 grafana_cloud_otlp_endpoint = "https://otlp-gateway-prod-ap-northeast-0.grafana.net/otlp"
 grafana_cloud_instance_id   = "your-grafana-cloud-instance-id"
 grafana_cloud_api_key       = "your-grafana-cloud-api-key"
+
+# Alert rule / Dashboard管理用（Grafana Cloud側スタック内で発行するService Account Token。
+# 上記のOTLP用APIキーとは別物）
+grafana_cloud_url             = "https://xxxxx.grafana.net"
+grafana_sa_token              = "your-grafana-service-account-token"
+grafana_mimir_datasource_name = "grafanacloud-xxxxx-prom"
+grafana_loki_datasource_name  = "grafanacloud-xxxxx-logs"
+alert_notification_email      = "you@example.com"
+
+# デモ用データ生成（demo_data_generator/README.md 参照）。不要ならfalseのままでよい
+enable_demo_data_generator = true
+demo_group_count           = 3
+demo_max_users_per_group   = 5
+demo_data_interval_minutes = 1

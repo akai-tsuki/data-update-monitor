@@ -32,3 +32,23 @@ output "vpc_network_name" {
   description = "作成したVPCネットワーク名"
   value       = google_compute_network.vpc.name
 }
+
+output "check_job_logs_topic" {
+  description = "Cloud Run JobのログをLog Router sinkが転送するPub/Subトピック名"
+  value       = google_pubsub_topic.check_job_logs.name
+}
+
+output "otel_collector_logs_subscription" {
+  description = "Otel Collectorがログを購読するPub/Subサブスクリプション名"
+  value       = google_pubsub_subscription.otel_collector_logs.name
+}
+
+output "demo_data_generator_job_name" {
+  description = "デモ用データを維持するCloud Run Job名（enable_demo_data_generator=falseの場合はnull）"
+  value       = var.enable_demo_data_generator ? google_cloud_run_v2_job.demo_data_generator[0].name : null
+}
+
+output "demo_data_trigger_job_name" {
+  description = "デモ用データ生成をトリガーするCloud Schedulerジョブ名（GCPコンソールでPause/Resumeして開始・停止する。enable_demo_data_generator=falseの場合はnull）"
+  value       = var.enable_demo_data_generator ? google_cloud_scheduler_job.demo_data_trigger[0].name : null
+}

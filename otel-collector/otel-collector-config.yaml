@@ -1,0 +1,65 @@
+# Otel Collector設定（GCE上で稼働）。
+#   - メトリクス: googlecloudmonitoring receiver で Cloud Monitoring を直接ポーリング
+#   - ログ:       Cloud Logging → Log Router sink → Pub/Sub（terraform/pubsub_logging.tf）
+#                 → googlecloudpubsub receiver で購読し、google_cloud_logentry_encoding
+#                 extensionでLogEntry（base64）をデコードする
+#   - 両方とも otlp_http exporter で Grafana Cloud（Mimir/Loki）へ送信（Basic認証）
+#
+# 補足: 当初 googlecloudlogging という直接ポーリング型receiverを想定していたが、
+# opentelemetry-collector-contribに実在しないコンポーネントだった（2026年7月時点で確認）。
+# 同様の提案（Issue #34056）は "not planned" としてクローズされており、Log Router + Pub/Sub
+# 経由が現行の唯一の方法。過去にあった googlecloudpubsub receiver の組み込みencoding
+# `cloud_logging` はv0.132.0で廃止済みのため、google_cloud_logentry_encoding extensionを使う。
+# 詳細: docs/design.md 9章、otel-collector/README.md
+#
+# ${project_id} / ${environment} / ${grafana_cloud_otlp_endpoint} / ${grafana_cloud_instance_id} は
+# terraform/gce_otel_collector.tf の templatefile() が apply時に埋め込む。
+#
+# __GRAFANA_CLOUD_API_KEY__ だけは意図的にTerraform側で埋め込まず、プレースホルダのまま
+# インスタンスメタデータに載せる。GCE起動スクリプト（terraform/scripts/otel_collector_startup.sh）が
+# 起動時にSecret Managerから取得し、この文字列を置換してから配置する
+# （APIキーをメタデータに平文で残さないため）。
+
+receivers:
+  googlecloudmonitoring:
+    project_id: "${project_id}"
+    collection_interval: 5m
+    metrics_list:
+      # check_job/reporter.py が書き込むカスタムメトリクスと対応（いずれもgroup_idラベル付き）
+      - metric_name: "custom.googleapis.com/data_update_monitor/missing_data_user_count"
+      - metric_name: "custom.googleapis.com/data_update_monitor/active_user_count"
+
+  googlecloudpubsub:
+    project: "${project_id}"
+    subscription: "projects/${project_id}/subscriptions/otel-collector-logs-${environment}"
+    encoding: google_cloud_logentry_encoding
+
+processors:
+  batch: {}
+
+extensions:
+  basicauth/grafana:
+    client_auth:
+      username: "${grafana_cloud_instance_id}"
+      password: "__GRAFANA_CLOUD_API_KEY__"
+
+  google_cloud_logentry_encoding:
+    handle_json_payload_as: json
+
+exporters:
+  otlp_http:
+    endpoint: "${grafana_cloud_otlp_endpoint}"
+    auth:
+      authenticator: basicauth/grafana
+
+service:
+  extensions: [basicauth/grafana, google_cloud_logentry_encoding]
+  pipelines:
+    metrics:
+      receivers: [googlecloudmonitoring]
+      processors: [batch]
+      exporters: [otlp_http]
+    logs:
+      receivers: [googlecloudpubsub]
+      processors: [batch]
+      exporters: [otlp_http]

@@ -1,8 +1,8 @@
-# NOTE:
-# imageは初回applyの時点ではまだビルドされていないため、暫定的にプレースホルダイメージを指定している。
-# 実際のチェック処理を実装したイメージをArtifact Registryへpushした後、
-# `terraform apply` を再実行して image を差し替えること。
-#   例: ${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.check_job_repo.repository_id}/check-job:latest
+# check_job/ の実装イメージ（check_job/Dockerfile）をArtifact Registryへpushしてから
+# apply すること。イメージが未pushの状態でこのimageを指定すると、Cloud Run Jobの作成/更新に失敗する。
+#   docker build -f check_job/Dockerfile -t check-job .
+#   docker tag check-job ${region}-docker.pkg.dev/${project_id}/check-job-${environment}/check-job:latest
+#   docker push ${region}-docker.pkg.dev/${project_id}/check-job-${environment}/check-job:latest
 
 resource "google_cloud_run_v2_job" "check_job" {
   name     = "check-job-${var.environment}"
@@ -24,7 +24,7 @@ resource "google_cloud_run_v2_job" "check_job" {
       }
 
       containers {
-        image = "us-docker.pkg.dev/cloudrun/container/job:latest" # プレースホルダ。実装イメージに差し替える
+        image = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.check_job_repo.repository_id}/check-job:latest"
 
         env {
           name  = "DB_HOST"

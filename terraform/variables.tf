@@ -84,3 +84,59 @@ variable "grafana_cloud_api_key" {
   type        = string
   sensitive   = true
 }
+
+# --------------------------------------------------------------------------
+# Grafana Cloud Alert rule / Dashboard（grafanaプロバイダで管理）
+# --------------------------------------------------------------------------
+variable "grafana_cloud_url" {
+  description = "Grafana CloudスタックのURL（例: https://xxxxx.grafana.net）"
+  type        = string
+}
+
+variable "grafana_sa_token" {
+  description = "Grafana Cloudスタック内で発行したService Account Token（Admin権限。Dashboard/Alert rule管理用。Gitにはコミットしないこと）"
+  type        = string
+  sensitive   = true
+}
+
+variable "grafana_mimir_datasource_name" {
+  description = "データ欠損ユーザー数メトリクスが格納されているGrafana内Prometheus/Mimirデータソース名（例: grafanacloud-xxxxx-prom）"
+  type        = string
+}
+
+variable "grafana_loki_datasource_name" {
+  description = "データ欠損ユーザーのログが格納されているGrafana内Lokiデータソース名（例: grafanacloud-xxxxx-logs）"
+  type        = string
+}
+
+variable "alert_notification_email" {
+  description = "未登録ユーザー検知アラートの通知先メールアドレス"
+  type        = string
+}
+
+# --------------------------------------------------------------------------
+# デモ用データ生成（demo_data_generator.tf）
+# --------------------------------------------------------------------------
+variable "enable_demo_data_generator" {
+  description = "デモ用データ生成のCloud Run Job / Cloud Schedulerを構築するかどうか"
+  type        = bool
+  default     = false
+}
+
+variable "demo_group_count" {
+  description = "デモ用に維持するグループ数（demo-group-1 〜 demo-group-N が作成される）"
+  type        = number
+  default     = 3
+}
+
+variable "demo_max_users_per_group" {
+  description = "デモ用グループ1つあたりのユーザー数の最大値。実際の人数はグループごとに1〜この値の範囲でランダムに決まる"
+  type        = number
+  default     = 5
+}
+
+variable "demo_data_interval_minutes" {
+  description = "デモ用「健全」ユーザーへ新しい入力を追加する間隔（分）"
+  type        = number
+  default     = 1
+}

@@ -1,0 +1,2 @@
+psycopg2-binary>=2.9,<3
+google-cloud-monitoring>=2.21,<3

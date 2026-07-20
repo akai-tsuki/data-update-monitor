@@ -9,9 +9,13 @@
 - Cloud SQL for PostgreSQL（プライベートIPのみ）
 - Secret Manager（DBパスワード、Grafana Cloud APIキー）
 - Artifact Registry（Cloud Run Jobのイメージ格納）
+- Pub/Subトピック・サブスクリプション、Log Router sink（Cloud Run Jobのログ転送用）
 - Cloud Run Job（チェック処理本体。イメージは後述の通り別途pushが必要）
 - Cloud Scheduler（Cloud Run Jobを定期実行）
-- GCEインスタンス（Otel Collector稼働用。設定ファイルは別途詳細化）
+- GCEインスタンス（Otel Collector稼働用）
+- Grafana Cloud側のAlert rule / Dashboard（`grafana`プロバイダ、`grafana_alerting.tf`）
+- デモ用データ生成のCloud Run Job / Cloud Scheduler（動作確認・デモ専用、`demo_data_generator.tf`。
+  詳細は[`../demo_data_generator/README.md`](../demo_data_generator/README.md)）
 - 各種サービスアカウント・IAM権限
 
 ## 前提条件
@@ -21,6 +25,9 @@
 - 対象プロジェクトの請求先アカウント設定済み
 - Terraformを実行するユーザー/サービスアカウントに、プロジェクトオーナーもしくは
   各リソース作成に必要な権限があること
+- Grafana Cloudスタック内で発行したService Account Token（Admin権限。Alert rule / Dashboard管理用。
+  Administration > Users and access > Service accountsから作成。Grafana CloudポータルのAccess
+  Policyトークンとは別物）
 
 ## 使い方
 
@@ -42,24 +49,34 @@ terraform apply
 ## 適用後に必要な作業（このTerraformの範囲外）
 
 1. **チェック処理の実装・イメージpush**
-   `cloud_run_job.tf` の `image` はプレースホルダです。
-   チェック処理（DBクエリ→集計→Cloud Monitoring/Loggingへ出力）を実装したコンテナイメージを、
-   `artifact_registry_repo_url` の出力先へpushし、`cloud_run_job.tf` の image を差し替えて
-   再度 `terraform apply` してください。
+   `check_job/`（[`../check_job/README.md`](../check_job/README.md)）で実装・ビルド・push・
+   デプロイ・実機動作確認済みです。
 
 2. **DBスキーマ作成**
    `users` / `input_records` テーブルは本Terraformでは作成していません。
    Cloud SQL Auth Proxy等で接続し、別途マイグレーションを実行してください。
 
 3. **Otel Collectorの設定**
-   `gce_otel_collector.tf` の起動スクリプトは動作確認用のプレースホルダです。
-   Otel Collectorのインストール、`googlecloudmonitoring` / `googlecloudlogging` receiver、
-   `otlphttp` exporter（Grafana Cloud向け）を含む設定ファイル（otel-collector-config.yaml）の配置は
-   別途詳細設計・実装が必要です。
+   `gce_otel_collector.tf` の起動スクリプト（`scripts/otel_collector_startup.sh`）とCollector設定
+   （`../otel-collector/otel-collector-config.yaml`）は実装・実機動作確認済みです。ログはCloud Run
+   Jobから Log Router sink → Pub/Sub（`pubsub_logging.tf`）経由でCollectorが購読する構成です
+   （`googlecloudlogging` receiverは実在しないため不採用、詳細は
+   [`../docs/design.md`](../docs/design.md) 9章）。動作確認時に判明した詳細や既知の未解決事項は
+   [`../otel-collector/README.md`](../otel-collector/README.md) を参照してください。
 
 4. **Grafana Cloud Alert / Dashboard設定**
-   Grafana Cloud側のアラートルール（グループ単位の未登録数）、Dashboardの作成は
-   Grafana Cloudコンソール、またはTerraformの`grafana`プロバイダで別途行ってください。
+   `grafana_alerting.tf` で実装済みです。グループ単位のデータ欠損ユーザー数（`custom.googleapis.com/
+   data_update_monitor/missing_data_user_count`）が0より大きいグループがあればメールで通知します。
+   Dashboardは、全体のデータ欠損ユーザー数／アクティブユーザー数（Stat）、グループ別データ欠損
+   ユーザー数（多い順のTable）、その推移（Timeseries）、データ欠損ユーザーのログ（Loki）の
+   5パネル構成です。`grafana_mimir_datasource_name`（Prometheus/Mimirデータソース名）、
+   `grafana_loki_datasource_name`（Lokiデータソース名）、`alert_notification_email`の設定が必要です。
+
+5. **デモ用データ生成のイメージpush**
+   `demo_data_generator.tf` の `image` は `demo-data-generator:latest` を指しますが、
+   check_jobと同様に事前にイメージのビルド・pushが必要です（未pushの状態で`apply`すると
+   Cloud Run Jobの作成に失敗します）。手順は
+   [`../demo_data_generator/README.md`](../demo_data_generator/README.md) を参照してください。
 
 ## 検証環境における簡略化ポイント（本番移行時に見直すこと）
 

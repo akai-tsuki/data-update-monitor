@@ -10,6 +10,10 @@ terraform {
       source  = "hashicorp/random"
       version = "~> 3.6"
     }
+    grafana = {
+      source  = "grafana/grafana"
+      version = "~> 3.0"
+    }
   }
 }
 
@@ -17,6 +21,14 @@ provider "google" {
   project = var.project_id
   region  = var.region
   zone    = var.zone
+}
+
+# Alert rule / DashboardをTerraformで管理するためのGrafana Cloud接続。
+# url は対象スタックのURL、auth はそのスタック内で発行したService Account Token
+# （Grafana Cloudの組織レベルAccess Policyトークンではない）。
+provider "grafana" {
+  url  = var.grafana_cloud_url
+  auth = var.grafana_sa_token
 }
 
 # ------------------------------------------------------------
@@ -35,6 +47,7 @@ locals {
     "artifactregistry.googleapis.com",
     "iam.googleapis.com",
     "iamcredentials.googleapis.com",
+    "pubsub.googleapis.com",
   ]
 }
 
